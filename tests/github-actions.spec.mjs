@@ -98,10 +98,10 @@ test('localizes Actions filters and finds a failed run without changing identifi
     await expect(page.locator('#query')).toHaveValue('is:failure branch:main');
     const row = page.locator('[data-listview-component="items-list"] li');
     await expect(row.locator('.sr-only')).toHaveText('失败：');
-    await expect(row).toHaveAttribute('aria-label', '失败： Run 18284 of Status. Failure');
+    await expect(row).toHaveAttribute('aria-label', '失败：Status 的第 18284 次运行。Failure');
     await expect(row.locator('strong')).toHaveText('Status');
     await row.evaluate(element => element.setAttribute('aria-label', 'in progress: Run 18284 of Status. Failure'));
-    await expect(row).toHaveAttribute('aria-label', '正在进行中： Run 18284 of Status. Failure');
+    await expect(row).toHaveAttribute('aria-label', '正在进行中：Status 的第 18284 次运行。Failure');
     await toggle.uncheck();
     await expect(row).toHaveAttribute('aria-label', 'in progress: Run 18284 of Status. Failure');
     await expect(page.getByRole('search', { name: 'Filter workflow runs' })).toBeVisible();
@@ -362,4 +362,41 @@ test('translates remaining visible GitHub text after consent and restores it ind
     await popup.locator('#restore').click();
     await expect(page.locator('nav a')).toHaveText('Check release notes');
     await expect(page.locator('h1')).toHaveText('候选安装包');
+});
+
+test('localizes sidebar headings and split run metadata, including rows added later', async ({ browserApp }) => {
+    const { fixture, open, page } = browserApp;
+    const row = `<li aria-label="completed successfully: Run 9 of Candidate packages."><div><strong>Candidate packages</strong><span>#9:</span><span>completed</span><span>by</span><a href="/kingjian0801">kingjian0801</a></div>
+        <relative-time data-component="RelativeTime">Nov 27, 2026</relative-time>
+        <span><svg class="octicon-stopwatch"></svg><span>2m 1s</span></span>
+        <span class="sr-only">completed successfully:</span></li>`;
+    fixture.html = `<main><react-app>
+        <nav data-component="Sidebar.Main"><h2 data-component="Heading"><span>Workflows</span></h2></nav>
+        <search class="FilterBar__fixture"><input role="combobox" placeholder="Search runs" value="branch:main"></search>
+        <div id="runs-list-view-metadata"><h2>9 workflow runs</h2></div>
+        <ul data-listview-component="items-list">${row}</ul>
+        <article><span>by</span><code>completed</code></article>
+    </react-app></main>`;
+    const popup = await open('github.com', workflow);
+    const toggle = popup.locator('#github');
+    await toggle.check();
+    const title = page.locator('nav h2');
+    const list = page.locator('ul');
+    await expect(title).toHaveText('工作流');
+    await expect(page.getByPlaceholder('搜索运行记录')).toHaveValue('branch:main');
+    await expect(page.locator('#runs-list-view-metadata h2')).toContainText('9');
+    await expect(page.locator('#runs-list-view-metadata h2')).not.toContainText('workflow');
+    await list.evaluate((el, html) => el.insertAdjacentHTML('beforeend', html), row);
+    await expect(list.locator('li > div')).toHaveText(Array(2).fill('候选安装包#9:已完成，执行者：kingjian0801'));
+    await expect(list.locator('li').last()).toHaveAttribute('aria-label', '成功完成：候选安装包 的第 9 次运行');
+    await expect(list.locator('relative-time')).toHaveText(['2026年11月27日', '2026年11月27日']);
+    await expect(list.locator('svg + span')).toHaveText(['2分 1秒', '2分 1秒']);
+    await expect(list.locator('.sr-only')).toHaveText(['成功完成：', '成功完成：']);
+    await expect(list.locator('a').last()).toHaveAttribute('href', '/kingjian0801');
+    await expect(page.locator('article')).toHaveText('bycompleted');
+    expect(fixture.requests).toEqual([]);
+    await toggle.uncheck();
+    await expect(title).toHaveText('Workflows');
+    await expect(page.getByPlaceholder('Search runs')).toHaveValue('branch:main');
+    await expect(list.locator('li > div')).toHaveText(Array(2).fill('Candidate packages#9:completedbykingjian0801'));
 });
