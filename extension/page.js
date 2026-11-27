@@ -4,11 +4,23 @@
 
     const ignored = [
         'script', 'style', 'noscript', 'template', 'pre', 'code', 'kbd', 'samp', 'var',
-        'input', 'textarea', 'select', 'output', 'button', 'label:has(input)', '[role="textbox"]',
+        'input', 'textarea', 'select', 'output', '[role="textbox"]',
         '[contenteditable]:not([contenteditable="false"])', 'svg', 'math', '[hidden]',
         '[inert]', '[aria-hidden="true"]', '[translate="no"]', '.notranslate',
     ].join(',');
-    const githubCode = '.blob-code,.diff-text-inner,.js-full-logs-container,.cm-scroller,.react-code-text';
+    const onGitHub = location.hostname === 'github.com';
+    const pageExclusions = onGitHub ? [
+        ignored, '.blob-code', '.diff-text-inner', '.js-full-logs-container', '.cm-scroller', '.react-code-text',
+        '.react-diff-view', '.highlight', '.terminal', '[role="log"]', '.monaco-editor', '.CodeMirror',
+        '[data-hovercard-type="user"]', '[data-hovercard-type="repository"]', '.user-mention', '.author',
+        '.branch-name', '.commit-ref', '.sha', 'relative-time', '.react-directory-filename-column',
+        '[data-testid="file-name"]', '#ref-picker-repos-header-ref-selector',
+    ].join(',') : ignored + ',button,label:has(input)';
+
+    function technicalLabel(node) {
+        const text = node.data.trim();
+        return /^(?:https?:\/\/\S+|[0-9a-f]{7,40}|[\w./-]+\.(?:ya?ml|json|[cm]?[jt]sx?|md|toml|py|sh|zip))$/i.test(text);
+    }
     const translated = new Map();
     let url = location.href;
     let consent = false;
@@ -53,8 +65,7 @@
 
     function visible(node) {
         const parent = node.parentElement;
-        if (!parent || parent.closest(ignored) ||
-            (location.hostname === 'github.com' && parent.closest(githubCode))) return false;
+        if (!parent || parent.closest(pageExclusions) || (onGitHub && technicalLabel(node))) return false;
         const github = globalThis.yoreadGitHub;
         if (github && (github.excludes?.(node) ?? github.owns(node))) return false;
         if (getComputedStyle(parent).visibility !== 'visible') return false;

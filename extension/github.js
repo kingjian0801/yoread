@@ -42,6 +42,18 @@
     ].join(',');
     const actionsRoute = /^\/[^/]+\/[^/]+\/actions(?:\/workflows\/[^/]+|\/runs\/\d+(?:\/attempts\/\d+)?(?:\/job\/\d+)?)?\/?$/;
     const actionsList = 'react-app [data-listview-component="items-list"]';
+    const workflowNames = new Map([
+        ['Candidate packages', '候选安装包'],
+        ['Auto-merge team PRs', '自动合并团队拉取请求'],
+        ['CI', '持续集成'],
+        ['GitHub live localization inspection', 'GitHub 在线汉化巡检'],
+    ]);
+    const workflowDisplay = [
+        'nav[data-component="Sidebar.Main"] a[href*="/actions/workflows/"]',
+        '[data-component="PH_Title"]', '[data-listview-item-title-container] a[href*="/actions/runs/"]',
+        `${actionsList} strong`, '.PageHeader-parentLink a[href*="/actions/workflows/"]',
+        'page-header h1 .markdown-title',
+    ].join(',');
     const actionsFilter = 'react-app search[class^="FilterBar__"]';
     const actionsSelectPanel = '[data-component="SelectPanel"]';
     const actionsFilterTitle = '[data-component="SelectPanel.Title"]';
@@ -53,6 +65,7 @@
     const actionsRerunText = `${actionsRerunDialog} ${actionsRerunHeading}, ${actionsRerunDialog} .Overlay-body`;
     const actionsRerunTitles = new Set(['Re-run jobs', 'Re-run failed jobs', 'Re-run all jobs']);
     const actionsFixed = [
+        workflowDisplay,
         'react-app [data-component="PH_Title"]', 'react-app [data-component="PageHeader.Description"]',
         'react-app [data-component="Sidebar.Item"]', 'react-app h2[id$="-list-view-container-title"]',
         `${actionsFilter} label`, actionsFilterTitle, actionsFilterOption, `${actionsList} .sr-only`,
@@ -335,12 +348,25 @@
         return /^\/(?:tree|commit|blob|releases\/(?:tag|download)|compare)\//.test(path.slice(repoPath.length));
     }
 
+    function workflowTranslation(node) {
+        if (pageKey !== 'repository/actions') return;
+        const change = changed.get(node);
+        const source = change?.rendered === node.data ? change.original : node.data;
+        const translation = workflowNames.get(source.trim());
+        const element = node.parentElement;
+        if (!translation || !element?.closest(workflowDisplay)) return;
+        if (element.closest('article, .markdown-body, pre, code, kbd, samp, svg, [inert], [translate="no"], .notranslate, [contenteditable], [hidden], [aria-hidden="true"], .terminal, [role="log"], .js-full-logs-container')) return;
+        return translation;
+    }
+
     function owns(node) {
         if (!enabled) return false;
         if (route !== location.pathname) readRoute();
         if (showingOriginal) return false;
         const element = node.parentElement;
-        if (!page || !element?.closest(fixedOnPage)) return false;
+        if (!page || !element) return false;
+        if (workflowTranslation(node)) return true;
+        if (!element.closest(fixedOnPage)) return false;
         // GitHub hides this tooltip visually but its button still uses the accessible name.
         const reviewLabel = pageKey === 'repository/pull' && element.matches(reviewThreadLabel) &&
             element.matches('[aria-hidden="true"]:not([translate="no"],[hidden],[inert])');
@@ -371,7 +397,7 @@
         return !ignore || !element.closest(ignore);
     }
 
-    function excludes(node) {
+    function reservedForInterface(node) {
         if (!enabled) return false;
         if (route !== location.pathname) readRoute();
         const element = node.parentElement;
@@ -380,6 +406,14 @@
             (pageKey === 'repository/actions' && isIdentifier(element)) ||
             (pageKey === 'issues' && !element.closest(userContent) && isIdentifier(element)) ||
             (element.closest(fixedOnPage) && !element.closest(userContent))));
+    }
+
+    function excludes(node) {
+        if (!enabled) return false;
+        if (route !== location.pathname) readRoute();
+        if (showingOriginal) return reservedForInterface(node);
+        return changed.get(node)?.rendered === node.data ||
+            Boolean(node.parentElement?.closest(identifiers));
     }
 
     function lookup(source, exactOnly = false, useScopedTerms = true) {
@@ -420,6 +454,7 @@
         const stillLocalized = previous?.rendered === node.data;
         if (stillLocalized && !refreshTerms) return;
         const original = stillLocalized ? previous.original : node.data;
+        const workflowName = workflowTranslation(node);
         changed.delete(node);
         const trimmed = original.trim();
         if (!/[A-Za-z]/.test(trimmed) || trimmed.length > 260) return;
@@ -434,7 +469,9 @@
         const exactOnly = pageKey === 'repository/releases' || (separateCountLabel && !commitCount.test(source)) ||
             (actionPage && element.closest(actionsFilterOption)) || rerunText;
         let value;
-        if (element.closest(footerLink)) {
+        if (workflowName) {
+            value = workflowName;
+        } else if (element.closest(footerLink)) {
             const labels = dictionary.public.static;
             if (Object.hasOwn(labels, source)) value = labels[source];
         } else if (actionPage && element.matches('.sr-only') && element.closest(actionsList)) {
@@ -750,7 +787,7 @@
             return;
         }
         readRoute();
-        globalThis.yoreadPage?.release?.(excludes);
+        globalThis.yoreadPage?.release?.(reservedForInterface);
         observer.observe(document.documentElement, {
             subtree: true, childList: true, characterData: true,
             attributeFilter: ['class', 'aria-label', 'placeholder', 'datetime', 'lang', ...contextAttributes],
