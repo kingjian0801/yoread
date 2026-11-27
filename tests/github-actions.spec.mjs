@@ -279,3 +279,40 @@ test('opens a failed job log and confirms both rerun choices in the fixture', as
     await expect(log).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Failure', exact: true })).toBeVisible();
 });
+
+test('localizes footer links on Actions pages and preserves workflow names', async ({ browserApp }) => {
+    const { fixture, open, page } = browserApp;
+    const localWorkflow = '/kingjian0801/yoread/actions/workflows/candidate-packages.yml';
+    const links = [
+        ['Terms', '服务条款', 'https://docs.github.com/site-policy/github-terms/github-terms-of-service'],
+        ['Privacy', '隐私', 'https://docs.github.com/site-policy/privacy-policies/github-privacy-statement'],
+        ['Security', '安全', 'https://github.com/security'],
+        ['Status', '状态', 'https://www.githubstatus.com/'],
+        ['Community', '社区', 'https://github.community/'],
+        ['Docs', '文档', 'https://docs.github.com/'],
+        ['Contact', '联系我们', 'https://support.github.com/?tags=dotcom-footer'],
+    ];
+    const footerLinks = links.map(([english, , url]) =>
+        `<li><a data-analytics-event='{"category":"Footer"}' href="${url}">${english}</a></li>`).join('');
+    fixture.html = `<main><react-app app-name="actions-workflows">
+        <h1 data-component="PH_Title">Candidate packages</h1>
+        <nav data-component="Sidebar.Main"><a data-component="Sidebar.Item" href="${localWorkflow}">Candidate packages</a></nav>
+    </react-app><article><a href="https://docs.github.com/">Docs</a></article></main>
+    <footer role="contentinfo"><nav aria-label="Footer">
+        <h2>Footer navigation</h2><ul>${footerLinks}</ul>
+    </nav></footer>`;
+
+    const popup = await open('github.com', localWorkflow);
+    const toggle = popup.getByRole('switch', { name: 'GitHub 界面汉化' });
+    const footer = page.locator('footer a');
+    await toggle.check();
+    await expect(footer).toHaveText(links.map(([, chinese]) => chinese));
+    expect(await footer.evaluateAll(items => items.map(item => item.getAttribute('href'))))
+        .toEqual(links.map(([, , url]) => url));
+    await expect(page.getByRole('heading', { name: 'Candidate packages' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Candidate packages' })).toBeVisible();
+    await expect(page.locator('article a')).toHaveText('Docs');
+
+    await toggle.uncheck();
+    await expect(footer).toHaveText(links.map(([english]) => english));
+});

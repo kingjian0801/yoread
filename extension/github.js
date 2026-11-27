@@ -9,6 +9,7 @@
     const globalHeader = `.AppHeader, header.GlobalNav, ${reactHeader}`;
     const pendingSearch = 'qbsearch-input:not(:defined)';
     const headerLabelControls = 'header[aria-label], button[aria-label]';
+    const footerLink = `footer[role="contentinfo"] nav[aria-label="Footer"] a[href][data-analytics-event*='"category":"Footer"']`;
     const repositoryNav = 'nav[aria-label="Repository"], nav[aria-label="Repository navigation"], nav[data-testid="repository-navbar"]';
     const codeArchiveLabel = 'ul[data-component="ActionList"][aria-label="Repository actions"] a[href*="/archive/refs/heads/"][href$=".zip"] [data-component="ActionList.Item.Label"]';
     const commitHistoryControl = 'a[data-component="LinkButton"][href*="/commits/"]';
@@ -31,7 +32,7 @@
     const localizedLanguage = 'zh-CN';
     const contextAttributes = ['hidden', 'inert', 'aria-hidden', 'translate', 'href'];
     const fixed = [
-        globalHeader, repositoryNav, '.UnderlineNav', '.tabnav-tabs',
+        globalHeader, repositoryNav, footerLink, '.UnderlineNav', '.tabnav-tabs',
         'a[data-dd-action-name^="pull_requests.navigation."]',
         '#repository-container-header', 'button', 'summary', '[role="button"]',
         'a.btn', 'a.Button', 'a[href$="/issues/new"]', 'a[href$="/issues/new/choose"]',
@@ -350,7 +351,7 @@
         if (content.closest(protectedContent) ||
             (collaborationPages.includes(pageKey) && element.closest(collaborationProtected)) ||
             (milestonePage && element.closest(milestoneProtected)) ||
-            isIdentifier(element)) return false;
+            (!element.closest(footerLink) && isIdentifier(element))) return false;
         const archive = element.closest(codeArchiveLabel);
         if (archive) {
             const { origin, pathname, search, hash } = archive.closest('a[href]');
@@ -433,7 +434,10 @@
         const exactOnly = pageKey === 'repository/releases' || (separateCountLabel && !commitCount.test(source)) ||
             (actionPage && element.closest(actionsFilterOption)) || rerunText;
         let value;
-        if (actionPage && element.matches('.sr-only') && element.closest(actionsList)) {
+        if (element.closest(footerLink)) {
+            const labels = dictionary.public.static;
+            if (Object.hasOwn(labels, source)) value = labels[source];
+        } else if (actionPage && element.matches('.sr-only') && element.closest(actionsList)) {
             value = translateActionStatus(source);
         } else if (rerunText && source === 'Enable debug logging') {
             value = '启用调试日志';
