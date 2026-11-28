@@ -73,7 +73,7 @@
     const actionsRerunTitles = new Set(['Re-run jobs', 'Re-run failed jobs', 'Re-run all jobs']);
     const actionsFixed = [
         workflowDisplay, attribution, duration, runDate, actionsTooltip,
-        'react-app nav[data-component="Sidebar.Main"] h2', 'react-app [id$="-list-view-metadata"] h2',
+        'react-app nav[data-component="Sidebar.Main"] h2', 'react-app [id$="-list-view-metadata"] :is(h2, h3)',
         'react-app [data-component="PH_Title"]', 'react-app [data-component="PageHeader.Description"]',
         'react-app [data-component="Sidebar.Item"]', 'react-app h2[id$="-list-view-container-title"]',
         `${actionsFilter} label`, actionsFilterTitle, actionsFilterOption, `${actionsList} .sr-only`,
