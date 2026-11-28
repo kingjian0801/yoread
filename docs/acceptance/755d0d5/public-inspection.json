@@ -1,0 +1,247 @@
+{
+  "collectedAt": "2026-11-28T16:55:56.026Z",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "dictionaryVersion": "sha256:e3163eb3bf9ad4d72a7c3124f81e26632cb65f8c15db38d4cdb19222421280f7",
+  "mode": "beginner",
+  "pages": [
+    {
+      "pageType": "repository",
+      "url": "https://github.com/cli/cli",
+      "matched": 5,
+      "unlisted": 0,
+      "ruleFailed": 0,
+      "retained": 0
+    },
+    {
+      "pageType": "repository/issues",
+      "url": "https://github.com/cli/cli/issues",
+      "matched": 2,
+      "unlisted": 0,
+      "ruleFailed": 0,
+      "retained": 0
+    },
+    {
+      "pageType": "repository/pulls",
+      "url": "https://github.com/cli/cli/pulls",
+      "matched": 2,
+      "unlisted": 0,
+      "ruleFailed": 0,
+      "retained": 0
+    },
+    {
+      "pageType": "repository/actions",
+      "url": "https://github.com/cli/cli/actions?query=is%3Afailure",
+      "matched": 1,
+      "unlisted": 0,
+      "ruleFailed": 0,
+      "retained": 0
+    },
+    {
+      "pageType": "repository/actions",
+      "url": "https://github.com/cli/cli/actions/runs/46092121856",
+      "matched": 3,
+      "unlisted": 0,
+      "ruleFailed": 0,
+      "retained": 0
+    },
+    {
+      "pageType": "repository/releases",
+      "url": "https://github.com/cli/cli/releases/latest",
+      "matched": 2,
+      "unlisted": 0,
+      "ruleFailed": 0,
+      "retained": 0
+    },
+    {
+      "pageType": "repository/milestones",
+      "url": "https://github.com/nodejs/node/milestones",
+      "matched": 1,
+      "unlisted": 0,
+      "ruleFailed": 0,
+      "retained": 0
+    },
+    {
+      "pageType": "repository/milestone",
+      "url": "https://github.com/nodejs/node/milestone/32",
+      "matched": 1,
+      "unlisted": 0,
+      "ruleFailed": 0,
+      "retained": 0
+    }
+  ],
+  "findings": [],
+  "retained": [],
+  "accessFailures": [
+    {
+      "pageType": "issues",
+      "url": "https://github.com/issues",
+      "error": "HTTP 404"
+    }
+  ],
+  "samples": [
+    {
+      "pageType": "repository",
+      "url": "https://github.com/cli/cli",
+      "controls": [
+        {
+          "location": "nav a[data-tab-item=\"code\"]",
+          "source": "Code",
+          "rendered": "代码"
+        },
+        {
+          "location": "button[data-analytics-event*=\"searchbar_input_global_navbar\"], button[data-target=\"qbsearch-input.inputButton\"]",
+          "source": "Search or jump to, type / to search",
+          "attribute": "aria-label",
+          "rendered": "搜索或跳转到，键入 / 搜索"
+        }
+      ]
+    },
+    {
+      "pageType": "repository",
+      "url": "https://github.com/cli/cli",
+      "controls": [
+        {
+          "location": "[aria-label=\"Repository actions\"] a[href^=\"/cli/cli/archive/refs/heads/\"][href$=\".zip\"] [data-component=\"ActionList.Item.Label\"]",
+          "source": "Download ZIP",
+          "rendered": "下载 ZIP 压缩包"
+        }
+      ]
+    },
+    {
+      "pageType": "repository",
+      "url": "https://github.com/cli/cli",
+      "controls": [
+        {
+          "location": "[role=\"tablist\"][aria-label=\"Ref type\"] [role=\"tab\"][id$=\"-tab-branch\"]",
+          "source": "Branches",
+          "rendered": "分支"
+        },
+        {
+          "location": "[role=\"tablist\"][aria-label=\"Ref type\"] [role=\"tab\"][id$=\"-tab-tag\"]",
+          "source": "Tags",
+          "rendered": "标签"
+        }
+      ]
+    },
+    {
+      "pageType": "repository/issues",
+      "url": "https://github.com/cli/cli/issues",
+      "controls": [
+        {
+          "location": "react-app[app-name=\"repo\"] [data-testid=\"header-title\"]",
+          "source": "Issues",
+          "rendered": "议题"
+        },
+        {
+          "location": "#issues-index-filter[aria-label]",
+          "source": "Search issues",
+          "attribute": "aria-label",
+          "rendered": "搜索议题"
+        }
+      ]
+    },
+    {
+      "pageType": "repository/pulls",
+      "url": "https://github.com/cli/cli/pulls",
+      "controls": [
+        {
+          "location": "react-app[app-name=\"repo\"] [data-testid=\"header-title\"]",
+          "source": "All pull requests",
+          "rendered": "所有拉取请求"
+        },
+        {
+          "location": "#repo-pulls-dashboard-filter[aria-label]",
+          "source": "Search pull requests",
+          "attribute": "aria-label",
+          "rendered": "搜索拉取请求"
+        }
+      ]
+    },
+    {
+      "pageType": "repository/actions",
+      "url": "https://github.com/cli/cli/actions?query=is%3Afailure",
+      "controls": [
+        {
+          "location": "react-app [data-component=\"PH_Title\"]",
+          "source": "All workflows",
+          "rendered": "全部工作流"
+        }
+      ]
+    },
+    {
+      "pageType": "repository/actions",
+      "url": "https://github.com/cli/cli/actions/runs/46092121856",
+      "controls": [
+        {
+          "location": ".actions-workflow-stats > div > .col:nth-child(3) > span:first-child",
+          "source": "Status",
+          "rendered": "状态"
+        },
+        {
+          "location": ".actions-workflow-stats > div > .col:nth-child(3) > span.h4",
+          "source": "Failure",
+          "rendered": "失败"
+        },
+        {
+          "location": ".actions-workflow-stats > div > .col:has(> a.h4[href]) > span:first-child",
+          "source": "Total duration",
+          "rendered": "总时长"
+        }
+      ]
+    },
+    {
+      "pageType": "repository/releases",
+      "url": "https://github.com/cli/cli/releases/latest",
+      "controls": [
+        {
+          "location": "nav[aria-label=\"Breadcrumb\"] .breadcrumb-item > a[href$=\"/releases\"]",
+          "source": "Releases",
+          "rendered": "发行版"
+        },
+        {
+          "location": "details-toggle a.wb-break-all[href$=\".zip\"][href*=\"/archive/refs/tags/\"] > .text-bold",
+          "source": "Source code",
+          "rendered": "源代码"
+        }
+      ]
+    },
+    {
+      "pageType": "repository/milestones",
+      "url": "https://github.com/nodejs/node/milestones",
+      "controls": [
+        {
+          "location": "[data-testid=\"closed-milestone-tab\"] > div",
+          "source": "Closed",
+          "rendered": "已关闭"
+        }
+      ]
+    },
+    {
+      "pageType": "repository/milestones",
+      "url": "https://github.com/nodejs/node/milestones?state=closed",
+      "controls": [
+        {
+          "location": "[data-testid=\"closed-milestone-tab\"][aria-current=\"true\"] > div",
+          "source": "Closed",
+          "rendered": "已关闭"
+        }
+      ]
+    },
+    {
+      "pageType": "repository/milestone",
+      "url": "https://github.com/nodejs/node/milestone/32",
+      "controls": [
+        {
+          "location": "[data-testid=\"milestone-status\"] [data-component=\"StateLabel\"]",
+          "source": "Closed",
+          "rendered": "已关闭"
+        }
+      ]
+    },
+    {
+      "pageType": "issues",
+      "url": "https://github.com/issues",
+      "error": "HTTP 404"
+    }
+  ]
+}
