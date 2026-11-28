@@ -2,6 +2,8 @@
 
 Edge、Firefox 和 macOS Safari 的候选包只提供 GitHub 界面汉化。它们共用 Chrome 的离线词库、汉化规则和设置逻辑。默认关闭，启用时向浏览器申请 `github.com` 访问权限。
 
+Mac 端使用 macOS 27 验收 Chrome、Edge、Firefox 和 Safari。商店正式包按同一个 1.0.0 版本核对。
+
 在仓库根目录运行对应命令。产物写入 `dist/<浏览器>`，版本沿用 Chrome 的扩展清单。
 
 ```sh

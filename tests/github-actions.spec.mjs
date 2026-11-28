@@ -1,4 +1,4 @@
-import { expect, test } from './browser-fixture.mjs';
+import { expect, test, setKey } from './browser-fixture.mjs';
 
 const actions = '/acme/demo/actions';
 const workflow = actions + '/workflows/lint.yml';
@@ -98,10 +98,10 @@ test('localizes Actions filters and finds a failed run without changing identifi
     await expect(page.locator('#query')).toHaveValue('is:failure branch:main');
     const row = page.locator('[data-listview-component="items-list"] li');
     await expect(row.locator('.sr-only')).toHaveText('失败：');
-    await expect(row).toHaveAttribute('aria-label', '失败： Run 18284 of Status. Failure');
+    await expect(row).toHaveAttribute('aria-label', '失败：Status 的第 18284 次运行。Failure');
     await expect(row.locator('strong')).toHaveText('Status');
     await row.evaluate(element => element.setAttribute('aria-label', 'in progress: Run 18284 of Status. Failure'));
-    await expect(row).toHaveAttribute('aria-label', '正在进行中： Run 18284 of Status. Failure');
+    await expect(row).toHaveAttribute('aria-label', '正在进行中：Status 的第 18284 次运行。Failure');
     await toggle.uncheck();
     await expect(row).toHaveAttribute('aria-label', 'in progress: Run 18284 of Status. Failure');
     await expect(page.getByRole('search', { name: 'Filter workflow runs' })).toBeVisible();
@@ -278,4 +278,125 @@ test('opens a failed job log and confirms both rerun choices in the fixture', as
     await page.getByText('Failure', { exact: true }).and(page.locator('summary')).click();
     await expect(log).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Failure', exact: true })).toBeVisible();
+});
+
+test('localizes footer links and the reported workflow names offline on Actions pages', async ({ browserApp }) => {
+    const { fixture, open, page } = browserApp;
+    const localWorkflow = '/kingjian0801/yoread/actions/workflows/candidate-packages.yml';
+    const links = [
+        ['Terms', '服务条款', 'https://docs.github.com/site-policy/github-terms/github-terms-of-service'],
+        ['Privacy', '隐私', 'https://docs.github.com/site-policy/privacy-policies/github-privacy-statement'],
+        ['Security', '安全', 'https://github.com/security'],
+        ['Status', '状态', 'https://www.githubstatus.com/'],
+        ['Community', '社区', 'https://github.community/'],
+        ['Docs', '文档', 'https://docs.github.com/'],
+        ['Contact', '联系我们', 'https://support.github.com/?tags=dotcom-footer'],
+    ];
+    const footerLinks = links.map(([english, , url]) =>
+        `<li><a data-analytics-event='{"category":"Footer"}' href="${url}">${english}</a></li>`).join('');
+    const workflows = [
+        ['Candidate packages', '候选安装包', 'candidate-packages'],
+        ['Auto-merge team PRs', '自动合并团队拉取请求', 'auto-merge'],
+        ['CI', '持续集成', 'ci'],
+        ['GitHub live localization inspection', 'GitHub 在线汉化巡检', 'github-live-inspection'],
+    ];
+    fixture.html = `<main><react-app app-name="actions-workflows">
+        <h1 data-component="PH_Title">Candidate packages</h1>
+        <nav data-component="Sidebar.Main">${workflows.map(([en, , file]) =>
+            `<div data-component="Sidebar.Item"><a href="/kingjian0801/yoread/actions/workflows/${file}.yml"><span>${en}</span></a></div>`).join('')}</nav>
+        <div data-listview-component="items-list"><div data-listview-item-title-container><a href="${run}">Candidate packages</a></div></div>
+    </react-app><article><a href="https://docs.github.com/">Docs</a></article></main>
+    <footer role="contentinfo"><nav aria-label="Footer">
+        <h2>Footer navigation</h2><ul>${footerLinks}</ul>
+    </nav></footer>`;
+
+    const popup = await open('github.com', localWorkflow);
+    const toggle = popup.getByRole('switch', { name: 'GitHub 界面汉化' });
+    const footer = page.locator('footer a');
+    await toggle.check();
+    await expect(footer).toHaveText(links.map(([, chinese]) => chinese));
+    expect(await footer.evaluateAll(items => items.map(item => item.getAttribute('href'))))
+        .toEqual(links.map(([, , url]) => url));
+    await expect(page.locator('main nav a')).toHaveText(workflows.map(([, zh]) => zh));
+    await expect(page.getByRole('heading', { name: '候选安装包' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '候选安装包', exact: true }).last()).toHaveAttribute('href', run);
+    await expect(page.locator('article a')).toHaveText('Docs');
+
+    await toggle.uncheck();
+    await expect(footer).toHaveText(links.map(([english]) => english));
+    await expect(page.locator('main nav a')).toHaveText(workflows.map(([en]) => en));
+});
+
+test('translates remaining visible GitHub text after consent and restores it independently', async ({ browserApp }) => {
+    const { fixture, open, page } = browserApp;
+    fixture.html = `<main><react-app app-name="actions-workflows">
+        <h1 data-component="PH_Title">Candidate packages</h1>
+        <nav data-component="Sidebar.Main"><div data-component="Sidebar.Item">
+            <a href="${workflow}">Check release notes</a>
+        </div></nav>
+        <button type="button" onclick="document.querySelector('details').open = true">Browse older builds</button>
+        <details><summary>Details</summary></details>
+        <article><a href="/guide">Read our packaging guide</a><code>npm run build</code></article>
+        <pre>Skipped code block</pre><div class="terminal">Command output</div>
+        <a href="/acme/demo/blob/main/ci.yml">ci.yml</a>
+        <a class="branch-name" href="/acme/demo/tree/main">main</a>
+        <textarea>Draft review</textarea>
+    </react-app></main>`;
+    const popup = await open('github.com', workflow);
+    await popup.locator('#github').check();
+    await expect(page.locator('h1')).toHaveText('候选安装包');
+    await setKey(popup);
+    await popup.locator('#translate').click();
+    await expect(popup.locator('#confirm')).toBeVisible();
+    expect(fixture.requests).toHaveLength(0);
+    await popup.locator('#confirm').click();
+    await expect(popup.locator('#page-status')).toHaveAttribute('data-state', 'done');
+    const sources = fixture.requests.flatMap(request => request.texts);
+    expect(sources).toEqual(expect.arrayContaining(['Check release notes', 'Browse older builds', 'Read our packaging guide']));
+    expect(sources.filter(text => !['Check release notes', 'Browse older builds', 'Read our packaging guide', 'Details'].includes(text))).toEqual([]);
+    await expect(page.locator('nav a')).toHaveText('译文 · Check release notes');
+    await expect(page.locator('nav a')).toHaveAttribute('href', workflow);
+    await page.getByRole('button', { name: '译文 · Browse older builds' }).click();
+    await expect(page.locator('details')).toHaveJSProperty('open', true);
+    await expect(page.locator('textarea')).toHaveValue('Draft review');
+    await popup.locator('#restore').click();
+    await expect(page.locator('nav a')).toHaveText('Check release notes');
+    await expect(page.locator('h1')).toHaveText('候选安装包');
+});
+
+test('localizes sidebar headings and split run metadata, including rows added later', async ({ browserApp }) => {
+    const { fixture, open, page } = browserApp;
+    const row = `<li aria-label="completed successfully: Run 9 of Candidate packages."><div><strong>Candidate packages</strong><span>#9:</span><span>completed</span><span>by</span><a href="/kingjian0801">kingjian0801</a></div>
+        <relative-time data-component="RelativeTime">Nov 27, 2026</relative-time>
+        <span><svg class="octicon-stopwatch"></svg><span>2m 1s</span></span>
+        <span class="sr-only">completed successfully:</span></li>`;
+    fixture.html = `<main><react-app>
+        <nav data-component="Sidebar.Main"><h2 data-component="Heading"><span>Workflows</span></h2></nav>
+        <search class="FilterBar__fixture"><input role="combobox" placeholder="Search runs" value="branch:main"></search>
+        <div id="runs-list-view-metadata"><h2>9 workflow runs</h2></div>
+        <ul data-listview-component="items-list">${row}</ul>
+        <article><span>by</span><code>completed</code></article>
+    </react-app></main>`;
+    const popup = await open('github.com', workflow);
+    const toggle = popup.locator('#github');
+    await toggle.check();
+    const title = page.locator('nav h2');
+    const list = page.locator('ul');
+    await expect(title).toHaveText('工作流');
+    await expect(page.getByPlaceholder('搜索运行记录')).toHaveValue('branch:main');
+    await expect(page.locator('#runs-list-view-metadata h2')).toContainText('9');
+    await expect(page.locator('#runs-list-view-metadata h2')).not.toContainText('workflow');
+    await list.evaluate((el, html) => el.insertAdjacentHTML('beforeend', html), row);
+    await expect(list.locator('li > div')).toHaveText(Array(2).fill('候选安装包#9:已完成，执行者：kingjian0801'));
+    await expect(list.locator('li').last()).toHaveAttribute('aria-label', '成功完成：候选安装包 的第 9 次运行');
+    await expect(list.locator('relative-time')).toHaveText(['2026年11月27日', '2026年11月27日']);
+    await expect(list.locator('svg + span')).toHaveText(['2分 1秒', '2分 1秒']);
+    await expect(list.locator('.sr-only')).toHaveText(['成功完成：', '成功完成：']);
+    await expect(list.locator('a').last()).toHaveAttribute('href', '/kingjian0801');
+    await expect(page.locator('article')).toHaveText('bycompleted');
+    expect(fixture.requests).toEqual([]);
+    await toggle.uncheck();
+    await expect(title).toHaveText('Workflows');
+    await expect(page.getByPlaceholder('Search runs')).toHaveValue('branch:main');
+    await expect(list.locator('li > div')).toHaveText(Array(2).fill('Candidate packages#9:completedbykingjian0801'));
 });

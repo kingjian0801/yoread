@@ -9,6 +9,7 @@
     const globalHeader = `.AppHeader, header.GlobalNav, ${reactHeader}`;
     const pendingSearch = 'qbsearch-input:not(:defined)';
     const headerLabelControls = 'header[aria-label], button[aria-label]';
+    const footerLink = `footer[role="contentinfo"] nav[aria-label="Footer"] a[href][data-analytics-event*='"category":"Footer"']`;
     const repositoryNav = 'nav[aria-label="Repository"], nav[aria-label="Repository navigation"], nav[data-testid="repository-navbar"]';
     const codeArchiveLabel = 'ul[data-component="ActionList"][aria-label="Repository actions"] a[href*="/archive/refs/heads/"][href$=".zip"] [data-component="ActionList.Item.Label"]';
     const commitHistoryControl = 'a[data-component="LinkButton"][href*="/commits/"]';
@@ -31,7 +32,7 @@
     const localizedLanguage = 'zh-CN';
     const contextAttributes = ['hidden', 'inert', 'aria-hidden', 'translate', 'href'];
     const fixed = [
-        globalHeader, repositoryNav, '.UnderlineNav', '.tabnav-tabs',
+        globalHeader, repositoryNav, footerLink, '.UnderlineNav', '.tabnav-tabs',
         'a[data-dd-action-name^="pull_requests.navigation."]',
         '#repository-container-header', 'button', 'summary', '[role="button"]',
         'a.btn', 'a.Button', 'a[href$="/issues/new"]', 'a[href$="/issues/new/choose"]',
@@ -41,7 +42,26 @@
     ].join(',');
     const actionsRoute = /^\/[^/]+\/[^/]+\/actions(?:\/workflows\/[^/]+|\/runs\/\d+(?:\/attempts\/\d+)?(?:\/job\/\d+)?)?\/?$/;
     const actionsList = 'react-app [data-listview-component="items-list"]';
+    const workflowNames = new Map([
+        ['Candidate packages', '候选安装包'],
+        ['Auto-merge team PRs', '自动合并团队拉取请求'],
+        ['CI', '持续集成'],
+        ['GitHub live localization inspection', 'GitHub 在线汉化巡检'],
+    ]);
+    const workflowDisplay = [
+        'nav[data-component="Sidebar.Main"] a[href*="/actions/workflows/"]',
+        '[data-component="PH_Title"]', '[data-listview-item-title-container] a[href*="/actions/runs/"]',
+        `${actionsList} strong`, '.PageHeader-parentLink a[href*="/actions/workflows/"]',
+        'page-header h1 .markdown-title',
+    ].join(',');
     const actionsFilter = 'react-app search[class^="FilterBar__"]';
+    const actionsSearchInput = `${actionsFilter} input[role="combobox"]`;
+    const searchInputs = `${releaseFilter}, ${actionsSearchInput}`;
+    const attribution = `${actionsList} strong ~ span`;
+    const duration = `${actionsList} svg.octicon-stopwatch + span`;
+    const runDate = `${actionsList} relative-time[data-component="RelativeTime"]:not([datetime])`;
+    const actionsTooltip = 'react-app [data-component="Tooltip"][aria-hidden="true"]';
+    const managementLock = 'nav[data-component="Sidebar.Main"] a[href$="/.github/workflows/actions.lock"]';
     const actionsSelectPanel = '[data-component="SelectPanel"]';
     const actionsFilterTitle = '[data-component="SelectPanel.Title"]';
     const actionsFilterOption = `${actionsSelectPanel} [role="option"] [data-component="ActionList.Item.Label"]`;
@@ -52,6 +72,8 @@
     const actionsRerunText = `${actionsRerunDialog} ${actionsRerunHeading}, ${actionsRerunDialog} .Overlay-body`;
     const actionsRerunTitles = new Set(['Re-run jobs', 'Re-run failed jobs', 'Re-run all jobs']);
     const actionsFixed = [
+        workflowDisplay, attribution, duration, runDate, actionsTooltip,
+        'react-app nav[data-component="Sidebar.Main"] h2', 'react-app [id$="-list-view-metadata"] h2',
         'react-app [data-component="PH_Title"]', 'react-app [data-component="PageHeader.Description"]',
         'react-app [data-component="Sidebar.Item"]', 'react-app h2[id$="-list-view-container-title"]',
         `${actionsFilter} label`, actionsFilterTitle, actionsFilterOption, `${actionsList} .sr-only`,
@@ -67,9 +89,12 @@
         actionsFilter, `${actionsFilter} [role="form"]`, 'react-app nav[data-component="Sidebar.Main"]',
         'react-app section[aria-label]', 'react-app [role="group"][aria-label]',
         'react-app [data-component="ActionBar"] [role="toolbar"]', `${actionsList} li[aria-label]`,
-        '.actions-workflow-stats', actionsAnnotations,
+        '.actions-workflow-stats', actionsAnnotations, 'react-app aside[aria-label]:has(nav[data-component="Sidebar.Main"])',
+        'react-app button[data-component="Sidebar.CollapseButton"]', `${actionsFilter} [role="listbox"]`,
     ].join(',');
     const actionsLabelTerms = {
+        'Actions': '工作流', 'Suggestions': '建议',
+        'More items': '更多项目', 'Workflow options': '工作流选项', 'More workflow actions': '更多工作流操作',
         'Workflow run filters': '工作流运行筛选',
         'Workflow runs results': '工作流运行结果',
         'Workflow run summary': '工作流运行摘要',
@@ -334,23 +359,40 @@
         return /^\/(?:tree|commit|blob|releases\/(?:tag|download)|compare)\//.test(path.slice(repoPath.length));
     }
 
+    function workflowTranslation(node) {
+        if (pageKey !== 'repository/actions') return;
+        const change = changed.get(node);
+        const source = change?.rendered === node.data ? change.original : node.data;
+        const translation = workflowNames.get(source.trim());
+        const element = node.parentElement;
+        if (!translation || !element?.closest(workflowDisplay)) return;
+        if (element.closest('article, .markdown-body, pre, code, kbd, samp, svg, [inert], [translate="no"], .notranslate, [contenteditable], [hidden], [aria-hidden="true"], .terminal, [role="log"], .js-full-logs-container')) return;
+        return translation;
+    }
+
     function owns(node) {
         if (!enabled) return false;
         if (route !== location.pathname) readRoute();
         if (showingOriginal) return false;
         const element = node.parentElement;
-        if (!page || !element?.closest(fixedOnPage)) return false;
+        if (!page || !element) return false;
+        if (workflowTranslation(node)) return true;
+        if (!element.closest(fixedOnPage)) return false;
         // GitHub hides this tooltip visually but its button still uses the accessible name.
         const reviewLabel = pageKey === 'repository/pull' && element.matches(reviewThreadLabel) &&
             element.matches('[aria-hidden="true"]:not([translate="no"],[hidden],[inert])');
         const viewLabel = pageKey === 'issues' && element.matches(dashboardTooltip) &&
             dashboardLabels.has(originalText(element)) &&
             element.parentElement.querySelector(`button[data-component="IconButton"][aria-labelledby~="${CSS.escape(element.id)}"]`);
-        const content = reviewLabel || viewLabel ? element.parentElement : element;
-        if (content.closest(protectedContent) ||
+        const actionTooltip = pageKey === 'repository/actions' && element.matches(actionsTooltip) &&
+            !element.matches('[hidden],[inert],[translate="no"]') && element.id &&
+            element.parentElement.querySelector(`button[aria-labelledby~="${CSS.escape(element.id)}"]`);
+        const date = pageKey === 'repository/actions' && element.matches(runDate);
+        const content = reviewLabel || viewLabel || actionTooltip ? element.parentElement : element;
+        if (content.closest(date ? protectedContexts : protectedContent) ||
             (collaborationPages.includes(pageKey) && element.closest(collaborationProtected)) ||
             (milestonePage && element.closest(milestoneProtected)) ||
-            isIdentifier(element)) return false;
+            (!element.closest(footerLink) && !(pageKey === 'repository/actions' && element.closest(managementLock)) && isIdentifier(element))) return false;
         const archive = element.closest(codeArchiveLabel);
         if (archive) {
             const { origin, pathname, search, hash } = archive.closest('a[href]');
@@ -370,7 +412,7 @@
         return !ignore || !element.closest(ignore);
     }
 
-    function excludes(node) {
+    function reservedForInterface(node) {
         if (!enabled) return false;
         if (route !== location.pathname) readRoute();
         const element = node.parentElement;
@@ -379,6 +421,14 @@
             (pageKey === 'repository/actions' && isIdentifier(element)) ||
             (pageKey === 'issues' && !element.closest(userContent) && isIdentifier(element)) ||
             (element.closest(fixedOnPage) && !element.closest(userContent))));
+    }
+
+    function excludes(node) {
+        if (!enabled) return false;
+        if (route !== location.pathname) readRoute();
+        if (showingOriginal) return reservedForInterface(node);
+        return changed.get(node)?.rendered === node.data ||
+            Boolean(node.parentElement?.closest(identifiers));
     }
 
     function lookup(source, exactOnly = false, useScopedTerms = true) {
@@ -419,6 +469,7 @@
         const stillLocalized = previous?.rendered === node.data;
         if (stillLocalized && !refreshTerms) return;
         const original = stillLocalized ? previous.original : node.data;
+        const workflowName = workflowTranslation(node);
         changed.delete(node);
         const trimmed = original.trim();
         if (!/[A-Za-z]/.test(trimmed) || trimmed.length > 260) return;
@@ -433,8 +484,27 @@
         const exactOnly = pageKey === 'repository/releases' || (separateCountLabel && !commitCount.test(source)) ||
             (actionPage && element.closest(actionsFilterOption)) || rerunText;
         let value;
-        if (actionPage && element.matches('.sr-only') && element.closest(actionsList)) {
+        if (workflowName) {
+            value = workflowName;
+        } else if (element.closest(footerLink)) {
+            const labels = dictionary.public.static;
+            if (Object.hasOwn(labels, source)) value = labels[source];
+        } else if (actionPage && element.matches('.sr-only') && element.closest(actionsList)) {
             value = translateActionStatus(source);
+        } else if (actionPage && element.matches(attribution)) {
+            value = source === 'by' ? '，执行者：' : source === 'completed by' ? '已完成，执行者：' : lookup(source, true);
+        } else if (actionPage && element.matches(duration)) {
+            if (/^\d+[hms](?:\s+\d+[hms])*$/.test(source)) {
+                value = source.replace(/(\d+)([hms])/g, (_, n, unit) => n + { h: '小时', m: '分', s: '秒' }[unit]);
+            }
+        } else if (actionPage && element.matches(runDate)) {
+            const date = /^([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/.exec(source);
+            const month = date && ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(date[1]) + 1;
+            if (month) value = `${date[3]}年${month}月${date[2]}日`;
+        } else if (actionPage && element.matches(actionsTooltip)) {
+            value = actionListLabel(source) ?? lookup(source, true);
+        } else if (actionPage && element.matches('h2[id$="-list-view-container-title"]')) {
+            value = actionListLabel(source) ?? lookup(source);
         } else if (rerunText && source === 'Enable debug logging') {
             value = '启用调试日志';
         } else {
@@ -501,11 +571,25 @@
             (!ignore || !protectedElement.closest(ignore));
     }
 
+    function actionListLabel(source) {
+        const group = /^Workflow runs for (.+?)( results)?$/.exec(source);
+        if (group) return (workflowNames.get(group[1]) ?? group[1]) + (group[2] ? '的运行结果' : '的运行记录');
+        const more = /^More actions for workflow run (\d+)$/.exec(source);
+        if (more) return `第 ${more[1]} 次运行的更多操作`;
+        return Object.hasOwn(actionsLabelTerms, source) ? actionsLabelTerms[source] : null;
+    }
+
     function translateActionStatus(source) {
         const match = /^([a-z ]+):(.*)$/s.exec(source);
         if (!match) return null;
-        const status = lookup(match[1], true);
-        return status ? `${status}：${match[2]}` : null;
+        const status = lookup(match[1], true) ?? lookup(match[1] + ':', true)?.replace(/[:：]$/, '');
+        if (!status) return null;
+        const run = /^ Run ([\d,]+) of (.+?)\.(?: (.*))?$/.exec(match[2]);
+        if (run) {
+            const workflow = workflowNames.get(run[2]) ?? run[2];
+            return `${status}：${workflow} 的第 ${run[1]} 次运行${run[3] ? '。' + run[3] : ''}`;
+        }
+        return `${status}：${match[2]}`;
     }
 
     function translateLabel(element, refreshTerms) {
@@ -522,7 +606,7 @@
             if (headerLabels && Object.hasOwn(headerLabels, original)) rendered = headerLabels[original];
         } else if (pageKey === 'repository/actions' && element.matches(actionsLabels)) {
             if (element.matches('li')) rendered = translateActionStatus(original);
-            else rendered = Object.hasOwn(actionsLabelTerms, original) ? actionsLabelTerms[original] : lookup(original, true);
+            else rendered = actionListLabel(original) ?? lookup(original, true);
         } else if (isReleaseControl(element, releaseLabels)) {
             rendered = lookup(original, true);
         } else if (milestonePage && element.matches(milestoneLabels)) {
@@ -543,12 +627,17 @@
             !element.matches('[hidden], [inert], [aria-hidden="true"], [translate="no"]');
     }
 
-    function localizeReleaseFilter(element) {
+    function isSearchInput(element) {
+        return isReleaseControl(element, releaseFilter) || (page && pageKey === 'repository/actions' &&
+            element.matches(actionsSearchInput) && !element.parentElement?.closest(protectedContexts));
+    }
+
+    function localizeSearchInput(element) {
         const original = element.getAttribute('placeholder');
         if (changedPlaceholders.get(element)?.rendered === original) return;
         changedPlaceholders.delete(element);
         if (!original) return;
-        const rendered = lookup(original, true);
+        const rendered = pageKey === 'repository/actions' && original === 'Search runs' ? '搜索运行记录' : lookup(original, true);
         if (typeof rendered !== 'string' || rendered === original) return;
         changedPlaceholders.set(element, { original, rendered });
         element.setAttribute('placeholder', rendered);
@@ -581,9 +670,9 @@
         for (const time of root.querySelectorAll(relativeTime)) localizeTime(time);
         if (root.matches(labelsOnPage)) translateLabel(root, refreshTerms);
         for (const element of root.querySelectorAll(labelsOnPage)) translateLabel(element, refreshTerms);
-        if (isReleaseControl(root, releaseFilter)) localizeReleaseFilter(root);
-        for (const element of root.querySelectorAll(releaseFilter)) {
-            if (isReleaseControl(element, releaseFilter)) localizeReleaseFilter(element);
+        if (isSearchInput(root)) localizeSearchInput(root);
+        for (const element of root.querySelectorAll(searchInputs)) {
+            if (isSearchInput(element)) localizeSearchInput(element);
         }
         const scopes = root.closest(fixedOnPage) ? [root] : [...root.querySelectorAll(fixedOnPage)]
             .filter(scope => !scope.parentElement?.closest(fixedOnPage));
@@ -630,7 +719,7 @@
             changedLabels.delete(element);
         }
         for (const [element, change] of changedPlaceholders) {
-            if (element.isConnected && isReleaseControl(element, releaseFilter)) continue;
+            if (element.isConnected && isSearchInput(element)) continue;
             restoreAttribute(element, 'placeholder', change);
             changedPlaceholders.delete(element);
         }
@@ -669,7 +758,7 @@
                         record.target.matches(labelsOnPage)) &&
                     changedLabels.get(record.target)?.rendered !== record.target.getAttribute('aria-label')) {
                     schedule(record.target);
-                } else if (record.attributeName === 'placeholder' && isReleaseControl(record.target, releaseFilter) &&
+                } else if (record.attributeName === 'placeholder' && isSearchInput(record.target) &&
                     changedPlaceholders.get(record.target)?.rendered !== record.target.getAttribute('placeholder')) {
                     schedule(record.target);
                 } else if (record.target.matches('relative-time') && (record.attributeName === 'datetime' ||
@@ -746,7 +835,7 @@
             return;
         }
         readRoute();
-        globalThis.yoreadPage?.release?.(excludes);
+        globalThis.yoreadPage?.release?.(reservedForInterface);
         observer.observe(document.documentElement, {
             subtree: true, childList: true, characterData: true,
             attributeFilter: ['class', 'aria-label', 'placeholder', 'datetime', 'lang', ...contextAttributes],
