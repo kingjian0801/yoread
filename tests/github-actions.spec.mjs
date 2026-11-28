@@ -386,6 +386,14 @@ test('localizes sidebar headings and split run metadata, including rows added la
     await expect(page.getByPlaceholder('搜索运行记录')).toHaveValue('branch:main');
     await expect(page.locator('#runs-list-view-metadata h2')).toContainText('9');
     await expect(page.locator('#runs-list-view-metadata h2')).not.toContainText('workflow');
+    // GitHub replaces the server-rendered h2 with an h3 during hydration.
+    const metadata = page.locator('#runs-list-view-metadata');
+    await metadata.evaluate(element => {
+        const heading = document.createElement('h3');
+        heading.textContent = '10 workflow runs';
+        element.replaceChildren(heading);
+    });
+    await expect(metadata.getByRole('heading', { level: 3 })).toHaveText('10 个工作流运行');
     await list.evaluate((el, html) => el.insertAdjacentHTML('beforeend', html), row);
     await expect(list.locator('li > div')).toHaveText(Array(2).fill('候选安装包#9:已完成，执行者：kingjian0801'));
     await expect(list.locator('li').last()).toHaveAttribute('aria-label', '成功完成：候选安装包 的第 9 次运行');
@@ -397,6 +405,7 @@ test('localizes sidebar headings and split run metadata, including rows added la
     expect(fixture.requests).toEqual([]);
     await toggle.uncheck();
     await expect(title).toHaveText('Workflows');
+    await expect(metadata.getByRole('heading', { level: 3 })).toHaveText('10 workflow runs');
     await expect(page.getByPlaceholder('Search runs')).toHaveValue('branch:main');
     await expect(list.locator('li > div')).toHaveText(Array(2).fill('Candidate packages#9:completedbykingjian0801'));
 });
