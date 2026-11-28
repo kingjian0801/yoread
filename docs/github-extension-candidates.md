@@ -52,3 +52,11 @@ Safari 默认使用临时签名进行包结构校验。已有对应团队的 App
 同仓 PR 的 CI 成功后，[Candidate packages](../.github/workflows/candidate-packages.yml) 为开发分支的源提交打包，PR 门禁验证 GitHub 生成的合并预览。用于发布验收的候选取自 `main`，由该分支的 CI 在 `Repository checks` 通过后直接启动打包。生产部署和打包各自依赖同一个门禁，可以并行完成。
 
 工作流在 GitHub 托管的 macOS Runner 构建并校验源提交。下载 `yoread-candidate-<提交 SHA>` 可取得四端产物、源码、候选记录和校验值。云端 Safari 候选使用临时签名，商店分发签名与安装验收在发布时完成。
+
+## 1.0.0 候选验收记录（755d0d5）
+
+2026-11-29 在隔离 Chromium 中复测了六类公开页面。17 个指定控件均匹配，包括「下载 ZIP 压缩包」「分支」「标签」。匿名访问个人议题视图返回 HTTP 404，巡检按规则记录一次访问失败。[原始巡检报告](acceptance/755d0d5/public-inspection.json) · [登录态巡检跟踪](https://github.com/kingjian0801/yoread/issues/32)
+
+核对 Edge、Firefox、Safari 候选归档的 SHA-256 后，逐包读取 manifest 和弹窗。三端均只声明 scripting、storage 和可选的 github.com 访问权限，弹窗提供汉化开关及入门、专业两档。Mozilla addons-linter 10.16.0 检查桌面 Firefox XPI，结果为零错误、一项 Android 最低版本兼容性警告。[Firefox 原始报告](acceptance/755d0d5/firefox-lint.json) · [对应四端归档](https://github.com/kingjian0801/yoread/actions/runs/46166204200/artifacts/15271827138)
+
+Safari 归档使用 ad hoc 签名。三端商店实际签发包的公开安装、七类页面与性能验收仍待完成。[Edge](https://github.com/kingjian0801/yoread/issues/34) · [Firefox](https://github.com/kingjian0801/yoread/issues/35) · [Safari](https://github.com/kingjian0801/yoread/issues/36)
